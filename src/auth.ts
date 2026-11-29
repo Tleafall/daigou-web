@@ -1,9 +1,15 @@
-import NextAuth, { type NextAuthConfig } from "next-auth";
+import NextAuth, { CredentialsSignin, type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import LINE from "next-auth/providers/line";
 import { testUsers } from "@/lib/test-users";
 import { findUserByEmail, upsertLineUser } from "@/lib/user-store";
 import { verifyPassword } from "@/lib/password";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+
+// 登入嘗試太頻繁（防有人一直猜密碼，尤其是後台管理員帳號）
+export class TooManyAttempts extends CredentialsSignin {
+  code = "too_many_attempts";
+}
 
 // LINE 登入：只有在 .env 有填金鑰時才啟用（沒填就只有帳密/Email 登入，不影響現況）
 const lineClientId = process.env.AUTH_LINE_ID;
@@ -30,10 +36,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "密碼", type: "password" },
       },
-      authorize: async (credentials) => {
+      authorize: async (credentials, request) => {
         const email = String(credentials?.email ?? "").trim().toLowerCase();
         const password = String(credentials?.password ?? "");
         if (!email || !password) return null;
+
+        // 同一個帳號 15 分鐘內最多試 10 次、同一個 IP 最多 30 次
+        // （放在這裡而不是登入頁，直接呼叫登入 API 也一樣會被擋）
+        const ip = request ? clientIp(request.headers) : "unknown";
+        const WINDOW = 15 * 60_000;
+        if (!rateLimit(`login-email:${email}`, 10, WINDOW) || !rateLimit(`login-ip:${ip}`, 30, WINDOW)) {
+          throw new TooManyAttempts();
+        }
 
         // 先查資料庫的註冊會員（密碼經雜湊）
         const dbUser = await findUserByEmail(email);

@@ -39,9 +39,10 @@ export async function POST(req: NextRequest) {
     type: body.type,
     userId: session?.user?.id ?? null,
     visitorId,
-    productSlug: body.slug ?? null,
-    query: body.query ?? null,
-    meta: body.meta,
+    productSlug: typeof body.slug === "string" ? body.slug.slice(0, 200) : null,
+    query: typeof body.query === "string" ? body.query.slice(0, 200) : null,
+    // 只收小筆附加資料，避免被塞超大內容灌爆資料庫
+    meta: JSON.stringify(body.meta ?? null).length <= 2000 ? body.meta : undefined,
   });
 
   return Response.json({ ok: true });

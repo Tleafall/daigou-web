@@ -5,6 +5,8 @@ import { signIn, signOut } from "@/auth";
 import { createCustomer, findUserByEmail } from "@/lib/user-store";
 import { hashPassword } from "@/lib/password";
 import { testUsers } from "@/lib/test-users";
+import { headers } from "next/headers";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export type LoginState = { error?: string } | undefined;
 
@@ -32,6 +34,11 @@ export async function registerAction(
   if (!/^09\d{8}$/.test(phone))
     return { error: "手機號碼格式不正確（需為 09 開頭共 10 碼）" };
   if (password.length < 6) return { error: "密碼至少需 6 碼" };
+
+  // 防大量註冊假帳號：同一個 IP 一小時最多註冊 5 個
+  const ip = clientIp(await headers());
+  if (!rateLimit(`register:${ip}`, 5, 60 * 60_000))
+    return { error: "註冊次數過多，請稍後再試；如需協助請聯繫客服" };
 
   // Email 不可重複（含內建測試帳號）
   if (testUsers.some((u) => u.email === email) || (await findUserByEmail(email)))
@@ -62,6 +69,8 @@ export async function loginAction(
   } catch (error) {
     // signIn 成功時會丟出 NEXT_REDIRECT，必須重新拋出讓導頁生效
     if (error instanceof AuthError) {
+      if ((error as { code?: string }).code === "too_many_attempts")
+        return { error: "嘗試次數過多，請 15 分鐘後再試" };
       return { error: "帳號或密碼錯誤" };
     }
     throw error;
