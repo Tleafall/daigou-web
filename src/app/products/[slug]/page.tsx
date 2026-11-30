@@ -9,6 +9,7 @@ import { ViewTracker } from "@/components/view-tracker";
 import { getSettings } from "@/lib/settings-store";
 import { seoDescription, seoText } from "@/lib/seo";
 import { cldUrl } from "@/lib/cld";
+import { site as siteConfig } from "@/lib/site";
 
 export async function generateMetadata({
   params,
@@ -21,7 +22,7 @@ export async function generateMetadata({
 
   // 搜尋結果／分享卡用乾淨標題（拿掉 emoji、效期字），頁面上的商品名稱不變
   const title = seoText(product.title) || product.title;
-  const description = seoDescription(product.description) || settings.tagline;
+  const description = seoDescription(product.description) || siteConfig.seoDescription;
   const cover = product.images[0]?.url;
   const image = cover && /^https?:\/\//i.test(cover) ? cldUrl(cover, 1200) : "/og-default.jpg";
   return {

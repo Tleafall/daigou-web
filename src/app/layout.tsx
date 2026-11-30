@@ -11,6 +11,7 @@ import { countPendingOrders } from "@/lib/store";
 import { getSettings } from "@/lib/settings-store";
 import { SettingsProvider } from "@/lib/settings-context";
 import { siteUrl } from "@/lib/site-url";
+import { site as siteConfig } from "@/lib/site";
 import { FestiveSnow } from "@/components/festive-snow";
 
 const geistSans = Geist({
@@ -25,11 +26,13 @@ const geistMono = Geist_Mono({
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
-  const description = `${settings.tagline}。日韓正品現貨，到 7-11 取貨才付款。`;
+  // 搜尋結果的標題／說明用固定短句（site.ts），不用後台標語：
+  // 後台標語常會寫成一長段歡迎詞＋emoji，直接放進 Google 標題會被截斷、看起來很亂。
+  const description = siteConfig.seoDescription;
   return {
     metadataBase: new URL(siteUrl()),
     title: {
-      default: `${settings.name} — ${settings.tagline}`,
+      default: `${settings.name} — ${siteConfig.seoTagline}`,
       template: `%s — ${settings.name}`,
     },
     description,
