@@ -147,8 +147,13 @@ export async function listAllOrders(): Promise<Order[]> {
   return allOrders();
 }
 
+// 只撈這位會員的訂單（走 [userId, createdAt] 索引），不再把全站訂單載入再過濾
 export async function listOrdersByUser(userId: string): Promise<Order[]> {
-  return (await allOrders()).filter((o) => o.userId === userId);
+  const rows = await prisma.order.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+  });
+  return rows.map(toOrder);
 }
 
 // 某帳號目前「還沒結束」的訂單數（待確認／已確認／已出貨待取貨）
@@ -163,18 +168,28 @@ export async function countPendingOrders(): Promise<number> {
   return prisma.order.count({ where: { status: "PENDING" } });
 }
 
+// 用主鍵直接查一筆（原本會載入全站訂單再找）
 export async function getOrder(orderNo: string): Promise<Order | undefined> {
-  return (await allOrders()).find((o) => o.orderNo === orderNo);
+  const r = await prisma.order.findUnique({ where: { orderNo } });
+  return r ? toOrder(r) : undefined;
 }
 
 // 商品累計賣出數量（不計已取消訂單）
+// 所有商品的累計賣出數（不計已取消）：交給資料庫一次加總，回傳 slug → 數量。
+// 首頁每張商品卡都要用，以 React cache 讓同一次請求只查一次；
+// 不必把全站訂單（含品項 JSON）整批載入程式再逐張卡片重算。
+const soldCounts = cache(async (): Promise<Map<string, number>> => {
+  const rows = await prisma.$queryRaw<{ slug: string; qty: bigint | number }[]>`
+    SELECT item->>'productSlug' AS slug,
+           SUM(COALESCE((item->>'quantity')::int, 0)) AS qty
+    FROM "Order", jsonb_array_elements("items") AS item
+    WHERE "status" <> 'CANCELLED'
+    GROUP BY 1`;
+  return new Map(rows.map((r) => [r.slug, Number(r.qty)]));
+});
+
 export async function soldCountForProduct(slug: string): Promise<number> {
-  let n = 0;
-  for (const o of await allOrders()) {
-    if (o.status === "CANCELLED") continue;
-    for (const it of o.items) if (it.productSlug === slug) n += it.quantity;
-  }
-  return n;
+  return (await soldCounts()).get(slug) ?? 0;
 }
 
 // 依後台設定，回傳商品旁要顯示的文字（已售 / 剩餘 / 不顯示）
