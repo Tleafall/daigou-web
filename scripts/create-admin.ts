@@ -32,7 +32,8 @@ async function main() {
     if (existing) {
       await prisma.user.update({
         where: { email },
-        data: { passwordHash, role: "ADMIN", name },
+        // 沒給姓名時保留原本的名字（重設密碼不該把名字改掉）
+        data: { passwordHash, role: "ADMIN", name: nameParts.length ? name : existing.name },
       });
       console.log(`✓ 已把 ${email} 設為管理員並更新密碼。`);
     } else {
