@@ -47,8 +47,11 @@ if ($p1.Length -lt 8) {
 
 Write-Host ''
 Write-Host '  處理中，請稍候...'
-npm run create-admin --silent -- $email $p1
+# 密碼用環境變數傳，不放命令列（避免 & ^ % " 空白 等符號被吃掉或被別的程式看到）
+$env:ADMIN_NEW_PASSWORD = $p1
+npm run create-admin --silent -- $email
 $code = $LASTEXITCODE
+Remove-Item Env:ADMIN_NEW_PASSWORD -ErrorAction SilentlyContinue
 $p1 = $null; $p2 = $null
 
 Write-Host ''

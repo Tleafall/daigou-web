@@ -10,7 +10,8 @@ const [, , emailArg, passwordArg, ...nameParts] = process.argv;
 
 async function main() {
   const email = (emailArg ?? "").trim().toLowerCase();
-  const password = passwordArg ?? "";
+  // 優先從環境變數讀密碼（重設管理員密碼.bat 用這個方式，避免特殊符號在命令列被吃掉）
+  const password = process.env.ADMIN_NEW_PASSWORD ?? passwordArg ?? "";
   const name = nameParts.join(" ").trim() || "管理員";
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
