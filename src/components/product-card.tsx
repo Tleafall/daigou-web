@@ -21,10 +21,7 @@ export async function ProductCard({ product }: { product: Product }) {
       <div
         className="relative aspect-square w-full overflow-hidden"
         style={{
-          // 有照片時用白底（照片完整顯示不裁切）；沒照片才用漸層色塊
-          background: product.images[0]
-            ? "#ffffff"
-            : `linear-gradient(135deg, ${product.gradient[0]}, ${product.gradient[1]})`,
+          background: `linear-gradient(135deg, ${product.gradient[0]}, ${product.gradient[1]})`,
         }}
       >
         {product.images[0] && (
@@ -32,7 +29,7 @@ export async function ProductCard({ product }: { product: Product }) {
           <img
             src={cldUrl(product.images[0].url, 600)}
             alt={product.title}
-            className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         )}
         {totalStock === 0 && (

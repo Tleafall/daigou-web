@@ -57,7 +57,7 @@ export function ProductGallery({
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cldUrl(img.url, 200)} alt="" className="h-full w-full bg-white object-contain" />
+              <img src={cldUrl(img.url, 200)} alt="" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>
