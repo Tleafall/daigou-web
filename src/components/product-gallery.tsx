@@ -40,9 +40,10 @@ export function ProductGallery({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="aspect-square w-full overflow-hidden rounded-2xl" style={{ background: bg }}>
+      {/* object-contain：整張圖完整顯示（瘦長的瓶子不會被放大裁掉），空白處留白底 */}
+      <div className="aspect-square w-full overflow-hidden rounded-2xl border border-line bg-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={cldUrl(images[active].url, 1200)} alt={title} className="h-full w-full object-cover" />
+        <img src={cldUrl(images[active].url, 1200)} alt={title} className="h-full w-full object-contain" />
       </div>
       {images.length > 1 && (
         <div className="grid grid-cols-5 gap-3">
@@ -56,7 +57,7 @@ export function ProductGallery({
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cldUrl(img.url, 200)} alt="" className="h-full w-full object-cover" />
+              <img src={cldUrl(img.url, 200)} alt="" className="h-full w-full bg-white object-contain" />
             </button>
           ))}
         </div>
