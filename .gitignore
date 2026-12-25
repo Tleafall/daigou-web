@@ -50,3 +50,6 @@ next-env.d.ts
 
 # 資料庫備份（本機，不進版控）
 /backups
+
+# 更新網站時的暫時備份
+/.next-backup/
